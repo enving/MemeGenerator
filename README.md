@@ -1,37 +1,70 @@
-# AI Meme Generator Using RAG and Different Models
+# Meme Generator
 
-## From the Coding with Lewis Video:
+Ein Bild hochladen, Text oben und unten ergänzen und das fertige Meme als PNG herunterladen. Die Vorschau aktualisiert sich beim Verlassen eines Textfelds. Über **Beispiel ausprobieren** lässt sich der gesamte Ablauf ohne eigene Datei testen.
 
-[![Thumbnail for the AI meme video.](/docs/thumb7.png "Play Video")](https://www.youtube.com/watch?v=5GfgrYz9z9A)
+Der Texteditor braucht weder einen API-Schlüssel noch eine Datenbank. Bild und Text werden auf dem Rechner verarbeitet, auf dem die App läuft. Die optionale KI-Funktion beschriftet erkannte Bildobjekte anhand eines Nachrichtenartikels und verwendet dafür externe Dienste.
 
-## Examples
+## Lokal starten
 
-![](/docs/1.png)
-![](/docs/2.png)
+Voraussetzung: Python ab 3.10 und [uv](https://docs.astral.sh/uv/).
 
-## Demo
-
-https://memegenerator-ergog3zn3pc7txnm6mgggf.streamlit.app/
-
-## Getting Started
-
-The app runs on Streamio and mostly API endpoints.
-
-1. Create a `.env` file in root.
-2. Insert relevant API Keys:
-
-```
-ANTHROPIC_API_KEY=
-
-OPENAI_API_KEY=
-
-NEON_POSTGRES=
-
-COHERE_API_KEY=
+```sh
+uv sync
+uv run streamlit run run_ui.py --server.address 127.0.0.1
 ```
 
-3. build the docker container
+Die Webseite ist unter **http://localhost:8501** erreichbar.
 
-### This is currently a work in progress :)
+- PNG, JPG und WebP, bis 10 MB und 16 Megapixel.
+- Vorschau und Download verwenden dieselben PNG-Daten in Originalgröße.
+- Transparenz bleibt erhalten; Kameraausrichtung wird berücksichtigt, Metadaten werden entfernt.
+- Automatischer Zeilenumbruch und Verkleinerung bei langen Texten, bis 280 Zeichen je Feld.
+- Texte und Einstellungen bleiben beim Wechsel zwischen Texteditor und KI-Modus erhalten.
+- Die Schrift Instrument Sans liegt mit ihrer OFL-Lizenz in `assets/`; deutsche Umlaute funktionieren auch ohne installierte Systemschriften. Nicht alle Schriftsysteme oder Emoji besitzen passende Zeichen in dieser Schrift.
 
-Feel free to explore. A lot of cleanup needs to be done, but want to prove to you that this project does indeed exist!
+Aktuelle Kontrollbilder: [Desktop](docs/web-desktop.png), [Handyansicht am Ergebnis](docs/web-mobile.png).
+
+## Optionale KI-Funktion
+
+```sh
+uv sync --extra ai
+cp .env.example .env
+```
+
+In der lokalen, ignorierten `.env` werden `OPENAI_API_KEY` und `NEON_POSTGRES` eingetragen. PostgreSQL muss das ursprüngliche Meme-Schema, pgvector und befüllte Meme-Daten enthalten; die Migrationen liegen unter `migrations/`. Die KI-Pipeline nutzt OpenAI, die Meme-Datenbank und den externen OWLv2-Dienst zur Objekterkennung. Verfügbarkeit dieser Dienste und ein nutzbares API-Kontingent sind zusätzlich erforderlich. `NEWS_PROXY_URL` ist optional.
+
+Danach mit `uv run --extra ai streamlit run run_ui.py --server.address 127.0.0.1` starten und **KI aus Artikel** wählen. Das `--extra ai` beim Start erhält die optionalen Abhängigkeiten in der Umgebung. Ohne Konfiguration bleibt der Texteditor nutzbar; die KI-Schaltfläche erklärt ihren Einrichtungsstatus. Fehler bei Artikelabruf oder KI-Diensten werden abgefangen, das letzte erfolgreiche Ergebnis bleibt als solches gekennzeichnet. Ein anderer Bild-Upload zeigt kein KI-Ergebnis des vorherigen Bildes.
+
+Frühere Versionen enthielten feste API- und Proxy-Zugangsdaten. Diese wurden aus den betroffenen aktiven Quelldateien und der alten LMQL-Konfiguration entfernt. Die Git-Historie wurde nicht verändert; zuvor verwendete Zugänge sollten beim Anbieter ersetzt werden. Neue Schlüssel ausschließlich als Umgebungsvariablen oder in der ignorierten `.env` speichern.
+
+## Tests
+
+```sh
+uv sync
+uv run pytest -q
+uv run playwright install chromium
+```
+
+Für die Browser-Prüfungen die Webseite wie oben starten und in einem zweiten Terminal ausführen:
+
+```sh
+MEME_TEST_URL=http://127.0.0.1:8501 MEME_TEST_ARTIFACTS=.artifacts uv run pytest -q
+```
+
+Die Browser-Tests prüfen den echten Upload und PNG-Download, Übereinstimmung mit der Vorschau, beschädigte Dateien, getrennte Sitzungen, Moduswechsel und Ansichten mit 1280, 390 und 320 Pixeln Breite. Kontrollbilder werden optional im angegebenen Artefaktordner gespeichert. Ohne `MEME_TEST_URL` werden nur die Browser-Tests übersprungen. KI-Erfolg und KI-Fehler werden mit einem simulierten Backend geprüft; dies ersetzt keinen echten Durchlauf mit den externen Diensten.
+
+Geprüfter Stand vom 09.11.2026: **40 Tests bestanden**, einschließlich acht Chromium-Browserprüfungen. Auch das Docker-Image wurde gebaut und dieselben Browserprüfungen gegen dessen laufende Webseite ausgeführt. Die Handyansichten sind emulierte Fenstergrößen; echte iOS-/Android-Geräte und Safari wurden nicht geprüft. Echte KI-Anfragen wurden ohne konfigurierte API und befüllte Datenbank nicht ausgeführt.
+
+## Docker
+
+```sh
+docker build -t meme-generator .
+docker run --rm -p 127.0.0.1:8501:8501 meme-generator
+# Mit eingerichteter KI alternativ zusätzlich: --env-file .env
+```
+
+Das Image installiert die KI-Erweiterung aus `pyproject.toml` und `uv.lock`. Die alten umfangreichen `requirements*.txt` bleiben als historische Umgebung für die ursprünglichen Daten- und Notebook-Experimente erhalten; sie sind nicht die Installationsquelle für diese Webseite.
+
+## Ursprung
+
+Weiterentwicklung des ursprünglichen [AI-Meme-Generator-Projekts von Coding with Lewis](https://www.youtube.com/watch?v=5GfgrYz9z9A), mit RAG und verschiedenen Modellen. Die damaligen Beispiele sind unter `docs/1.png` und `docs/2.png` erhalten. Der externe Streamlit-Demolink des ursprünglichen Projekts wird durch lokale Änderungen nicht aktualisiert.

@@ -6,3 +6,12 @@ yolov8s-world.pt
 *.pt
 *.json
 *.jsonl
+.venv
+.git
+__pycache__
+.pytest_cache
+.ruff_cache
+.artifacts
+.env.*
+.lmql
+outputs

@@ -1,3 +1,4 @@
+import os
 import random
 import tempfile
 from typing import List
@@ -249,7 +250,7 @@ def create_meme_caption():
     url = "https://app.openpipe.ai/api/v1/chat/completions"
 
     headers = {
-        "Authorization": "Bearer opk_ac45d39119f0e9cb3c4d7f49c02f2a369ffb7a412d",
+        "Authorization": f"Bearer {os.environ['OPENPIPE_API_KEY']}",
         "Content-Type": "application/json",
         "op-log-request": "true",
     }
